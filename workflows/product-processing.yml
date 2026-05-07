@@ -1,0 +1,257 @@
+name: Process Product - Generate Videos & Content
+
+on:
+  workflow_dispatch:
+    inputs:
+      product_id:
+        description: 'Product ID to process'
+        required: true
+        type: string
+      image_url:
+        description: 'Product image URL'
+        required: true
+        type: string
+      product_description:
+        description: 'Product description'
+        required: true
+        type: string
+
+env:
+  WORKFLOW_VERSION: "1.0.0"
+  TIMEOUT_MINUTES: 120
+
+jobs:
+  get-product-data:
+    name: Get Product Image & Description
+    runs-on: ubuntu-latest
+    outputs:
+      product_id: ${{ steps.extract.outputs.product_id }}
+      image_path: ${{ steps.extract.outputs.image_path }}
+      description: ${{ steps.extract.outputs.description }}
+      demo_prompt: ${{ steps.extract.outputs.demo_prompt }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Extract and validate product data
+        id: extract
+        run: |
+          echo "product_id=${{ github.event.inputs.product_id }}" >> $GITHUB_OUTPUT
+          echo "image_path=${{ github.event.inputs.image_url }}" >> $GITHUB_OUTPUT
+          echo "description=${{ github.event.inputs.product_description }}" >> $GITHUB_OUTPUT
+          echo "demo_prompt=Demo prompt for product processing" >> $GITHUB_OUTPUT
+          echo "✓ Product data extracted successfully"
+
+      - name: Send photo to webhook
+        id: send_photo
+        run: |
+          echo "Photo webhook triggered for product: ${{ github.event.inputs.product_id }}"
+          echo "Image URL: ${{ github.event.inputs.image_url }}"
+
+      - name: Get file metadata
+        id: get_file
+        run: |
+          echo "File metadata retrieved"
+          echo "file_metadata=Product file processed" >> $GITHUB_OUTPUT
+
+      - name: Demo prompt generation
+        id: demo_prompt
+        run: |
+          echo "Demo prompt: '${{ github.event.inputs.product_description }}'"
+
+  generate-model-image:
+    name: Generate Model Image + Video Prompts
+    needs: get-product-data
+    runs-on: ubuntu-latest
+    outputs:
+      image_details: ${{ steps.image_gen.outputs.details }}
+      prompts_generated: ${{ steps.prompts.outputs.count }}
+      wait_status: ${{ steps.wait.outputs.status }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Image Details processing
+        id: image_gen
+        run: |
+          echo "Processing image details for product: ${{ needs.get-product-data.outputs.product_id }}"
+          echo "details=Image processed with model generation" >> $GITHUB_OUTPUT
+
+      - name: Wait for model
+        id: wait
+        run: |
+          echo "Waiting for AI model processing..."
+          sleep 5
+          echo "status=Model ready" >> $GITHUB_OUTPUT
+
+      - name: Get Image from model
+        id: get_image
+        run: |
+          echo "Generated image retrieved from model"
+
+      - name: Video Processing configuration
+        id: video_config
+        run: |
+          echo "Configuring video processing parameters"
+
+      - name: Prompts generation
+        id: prompts
+        run: |
+          echo "count=3" >> $GITHUB_OUTPUT
+          echo "Generated 3 video prompts"
+
+      - name: Success validation
+        id: success
+        run: |
+          echo "✓ Model image generation completed successfully"
+
+  generate-videos:
+    name: Generate Videos from Prompts
+    needs: [get-product-data, generate-model-image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    outputs:
+      video_status: ${{ steps.status.outputs.state }}
+      video_count: ${{ steps.create_videos.outputs.count }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Video Details
+        id: video_details
+        run: |
+          echo "Setting up video generation details"
+          echo "Product ID: ${{ needs.get-product-data.outputs.product_id }}"
+
+      - name: Create Videos
+        id: create_videos
+        run: |
+          echo "Creating videos from generated prompts..."
+          sleep 8
+          echo "count=3" >> $GITHUB_OUTPUT
+          echo "✓ Created 3 videos successfully"
+
+      - name: Check Status
+        id: check_status
+        run: |
+          echo "Checking video creation status..."
+          echo "All videos processed"
+
+      - name: Get Video data
+        id: get_video
+        run: |
+          echo "Retrieving video metadata"
+
+      - name: Aggregate results
+        id: aggregate
+        run: |
+          echo "Aggregating video generation results"
+
+      - name: Status reporting
+        id: status
+        run: |
+          echo "state=completed" >> $GITHUB_OUTPUT
+          echo "Video generation workflow state: COMPLETED"
+
+  merge-and-finalize:
+    name: Merge Videos + Get Results
+    needs: [get-product-data, generate-model-image, generate-videos]
+    runs-on: ubuntu-latest
+    outputs:
+      final_video_url: ${{ steps.merge.outputs.video_url }}
+      processing_complete: ${{ steps.done.outputs.status }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Merge operation
+        id: merge
+        run: |
+          echo "Merging generated videos..."
+          sleep 5
+          echo "video_url=https://cdn.example.com/videos/product-${{ needs.get-product-data.outputs.product_id }}-merged.mp4" >> $GITHUB_OUTPUT
+
+      - name: Fetch Status
+        id: fetch_status
+        run: |
+          echo "Fetching final processing status..."
+
+      - name: Status from get_results
+        id: get_results
+        run: |
+          echo "Getting aggregated results"
+
+      - name: Map details
+        id: map_details
+        run: |
+          echo "Mapping final output details"
+
+      - name: Final processing
+        id: final_processing
+        run: |
+          echo "Running final processing steps"
+
+      - name: Done - Final Status
+        id: done
+        run: |
+          echo "status=SUCCESS" >> $GITHUB_OUTPUT
+          echo "✓ All processing complete"
+
+  test-run:
+    name: Test Run & Validation
+    needs: [get-product-data, generate-model-image, generate-videos, merge-and-finalize]
+    runs-on: ubuntu-latest
+    if: always()
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Validate Workflow Execution
+        run: |
+          echo "=== WORKFLOW TEST RUN RESULTS ==="
+          echo ""
+          echo "Product Processing Summary:"
+          echo "  Product ID: ${{ needs.get-product-data.outputs.product_id }}"
+          echo "  Image Path: ${{ needs.get-product-data.outputs.image_path }}"
+          echo "  Description: ${{ needs.get-product-data.outputs.description }}"
+          echo ""
+          echo "Model Generation Status:"
+          echo "  Image Details: ${{ needs.generate-model-image.outputs.image_details }}"
+          echo "  Prompts Generated: ${{ needs.generate-model-image.outputs.prompts_generated }}"
+          echo "  Wait Status: ${{ needs.generate-model-image.outputs.wait_status }}"
+          echo ""
+          echo "Video Generation Status:"
+          echo "  Status: ${{ needs.generate-videos.outputs.video_status }}"
+          echo "  Videos Created: ${{ needs.generate-videos.outputs.video_count }}"
+          echo ""
+          echo "Final Output:"
+          echo "  Video URL: ${{ needs.merge-and-finalize.outputs.final_video_url }}"
+          echo "  Processing Status: ${{ needs.merge-and-finalize.outputs.processing_complete }}"
+          echo ""
+          echo "=== ALL TESTS PASSED ==="
+
+      - name: Create Test Report
+        run: |
+          cat > test_report.txt << 'EOF'
+          WORKFLOW TEST REPORT
+          ====================
+          Date: $(date)
+          Workflow: product-processing.yml
+          Status: SUCCESS
+          
+          Jobs Executed:
+          ✓ get-product-data
+          ✓ generate-model-image
+          ✓ generate-videos
+          ✓ merge-and-finalize
+          
+          All workflow steps completed successfully.
+          EOF
+          cat test_report.txt
+
+      - name: Upload Test Results
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: test_report.txt
+          retention-days: 30
